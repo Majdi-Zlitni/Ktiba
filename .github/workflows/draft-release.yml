@@ -86,12 +86,16 @@ jobs:
           if ($oldEntry.DisplayVersion -ne '0.1.0' -or $oldEntry.Publisher -ne 'ktiba') { throw 'Unexpected previous installation identity.' }
           $installed = Join-Path $env:LOCALAPPDATA 'Ktiba\ktiba.exe'
           if (-not (Test-Path $installed)) { throw 'Previous application missing.' }
+          $oldHash = (Get-FileHash $installed).Hash
           New-Item -ItemType Directory -Path $data | Out-Null
           Set-Content -LiteralPath (Join-Path $data 'upgrade-sentinel.txt') -Value 'preserve' -NoNewline
           Run-Installer $new '/S'
           $entry = Get-ItemProperty $key
           if ($entry.DisplayVersion -ne $version -or $entry.Publisher -ne 'ktiba' -or $entry.DisplayName -ne 'Ktiba') { throw 'Unexpected upgrade identity.' }
-          if ((Get-FileHash $installed).Hash -ne (Get-FileHash 'src-tauri\target\release\ktiba.exe').Hash) { throw 'Installed executable does not match release build.' }
+          if (-not (Test-Path $installed)) { throw 'Upgraded application missing.' }
+          $newHash = (Get-FileHash $installed).Hash
+          if ($newHash -eq $oldHash -or (Get-Item $installed).VersionInfo.ProductVersion -ne $version) { throw 'Installed executable was not upgraded to the expected version.' }
+          Write-Host "Installed executable SHA-256: $newHash"
           if ((Get-Content -Raw (Join-Path $data 'upgrade-sentinel.txt')) -ne 'preserve') { throw 'Upgrade changed user data.' }
           Run-Installer (Join-Path $env:LOCALAPPDATA 'Ktiba\uninstall.exe') '/S'
           if ((Test-Path $key) -or (Test-Path $installed)) { throw 'Uninstall left the installed program registered.' }

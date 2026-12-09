@@ -15,7 +15,7 @@ Ktiba is an offline, Windows-first editor for Markdown and developer notes. It c
 
 ## Installation
 
-Download the Windows x64 NSIS installer and SHA-256 checksum from the [Releases page](https://github.com/Majdi-Zlitni/Ktiba/releases), verify the checksum, and run the installer. Version 0.1.1 includes the recovery initialization fix; v0.1.0 predates it and has no installer attached. Preview builds are unsigned; Windows may display a SmartScreen warning. Do not bypass security warnings; use a trusted, signed release when available.
+Download the Windows x64 NSIS installer and SHA-256 checksum from the [Releases page](https://github.com/Majdi-Zlitni/Ktiba/releases), verify the checksum, and run the installer. Version 0.1.2 includes the recovery initialization fix; v0.1.0 predates it and has no installer attached. Preview builds are unsigned; Windows may display a SmartScreen warning. Do not bypass security warnings; use a trusted, signed release when available.
 
 GitHub Actions artifacts are intermediate, retention-limited CI output, not the end-user release channel. Docker and GitHub Packages are not needed for distribution.
 
