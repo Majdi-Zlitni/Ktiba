@@ -17,6 +17,8 @@ Ktiba is an offline, Windows-first editor for Markdown and developer notes. It c
 
 There is **no published download yet**. When a release is published, download its Windows x64 NSIS installer and SHA-256 checksum from the [Releases page](https://github.com/Majdi-Zlitni/Ktiba/releases), verify the checksum, and run the installer. Preview builds are unsigned; Windows may display a SmartScreen warning. Do not bypass security warnings; use a trusted, signed release when available.
 
+GitHub Actions artifacts are intermediate, retention-limited CI output, not the end-user release channel. Docker and GitHub Packages are not needed for distribution.
+
 In PowerShell, run `Get-FileHash -Algorithm SHA256 <installer-path>` and compare the resulting hash with the installer's entry in `SHA256SUMS.txt`.
 
 Until then, developers can build locally on Windows using the instructions in [CONTRIBUTING.md](CONTRIBUTING.md). The build produces a standalone executable and an unsigned NSIS installer; it includes an offline WebView2 installer.
@@ -60,7 +62,7 @@ To combine windows, use **File > Export workspace for merge** and **File > Merge
 
 ## Contributing and launch
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, tests and build instructions, and [TODO.md](TODO.md) for the public launch checklist. Ktiba uses Tauri 2, React/TypeScript, Tiptap/ProseMirror, CodeMirror 6, Rust and SQLite.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, tests, builds and the repository's optional Copilot agents, and [TODO.md](TODO.md) for the public launch checklist. Ktiba uses Tauri 2, React/TypeScript, Tiptap/ProseMirror, CodeMirror 6, Rust and SQLite.
 
 ## Sponsorship
 

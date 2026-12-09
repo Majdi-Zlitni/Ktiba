@@ -13,13 +13,12 @@ Preparation is not a published release or a completed third-party dependency-lic
 
 - [ ] Review the complete Git diff and prospective tracked files, including the test fixture; confirm repository ownership and the `origin` target.
 - [ ] Review third-party dependency and asset licenses, and include all required notices in the distribution.
-- [ ] Commit and push `main` to the existing repository after review.
-- [ ] Run and review Windows CI on GitHub; resolve any failures.
+- [ ] Before release, review the intended `main` commit and its Windows CI results; resolve any failures.
 - [ ] Test installation and launch on a clean Windows machine. Verify real image clipboard paste/drop, recovery, Save As and uninstall behavior.
 - [ ] On a clean Windows install, verify `.md` and `.txt` Open with and Default apps selection, first and subsequent Explorer opens, preservation of existing defaults, upgrade and uninstall cleanup.
-- [ ] Decide the release version, update all three version declarations and lockfiles, and create the matching tag at the intended `main` commit.
+- [ ] Decide the release version, align the package, Cargo and Tauri versions and lockfiles, and create the matching tag at the intended `main` commit when authorized.
 - [ ] Decide code signing and SmartScreen handling; sign and independently verify release artifacts before treating them as trusted.
-- [ ] Run the manual draft-release workflow, inspect the installer and SHA-256 checksum, and publish the reviewed draft.
+- [ ] When explicitly authorized, run the manual draft-release workflow on the tagged `main` commit; inspect the installer and SHA-256 checksum. Publish the reviewed draft only with separate authorization.
 - [ ] Review the GitHub Sponsors profile and tiers before promoting sponsorship.
 
 ## Later, if useful
