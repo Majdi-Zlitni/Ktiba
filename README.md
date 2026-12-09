@@ -2,7 +2,7 @@
 
 Ktiba is an offline, Windows-first editor for Markdown and developer notes. It combines source editing with a guarded rich-text view in a minimal, tabbed desktop window.
 
-**Early preview:** this is not yet a production-ready editor. Keep independent backups of important work. No GitHub release is published yet, and the current installer is unsigned and has not been verified on a clean Windows installation.
+**Early preview:** this is not yet a production-ready editor. Keep independent backups of important work. Preview installers are unsigned and have not been verified on a clean Windows installation.
 
 ## Features
 
@@ -15,13 +15,15 @@ Ktiba is an offline, Windows-first editor for Markdown and developer notes. It c
 
 ## Installation
 
-There is **no published download yet**. When a release is published, download its Windows x64 NSIS installer and SHA-256 checksum from the [Releases page](https://github.com/Majdi-Zlitni/Ktiba/releases), verify the checksum, and run the installer. Preview builds are unsigned; Windows may display a SmartScreen warning. Do not bypass security warnings; use a trusted, signed release when available.
+Download the Windows x64 NSIS installer and SHA-256 checksum from the [Releases page](https://github.com/Majdi-Zlitni/Ktiba/releases), verify the checksum, and run the installer. Version 0.1.1 includes the recovery initialization fix; v0.1.0 predates it and has no installer attached. Preview builds are unsigned; Windows may display a SmartScreen warning. Do not bypass security warnings; use a trusted, signed release when available.
 
 GitHub Actions artifacts are intermediate, retention-limited CI output, not the end-user release channel. Docker and GitHub Packages are not needed for distribution.
 
 In PowerShell, run `Get-FileHash -Algorithm SHA256 <installer-path>` and compare the resulting hash with the installer's entry in `SHA256SUMS.txt`.
 
-Until then, developers can build locally on Windows using the instructions in [CONTRIBUTING.md](CONTRIBUTING.md). The build produces a standalone executable and an unsigned NSIS installer; it includes an offline WebView2 installer.
+Developers can build locally on Windows using the instructions in [CONTRIBUTING.md](CONTRIBUTING.md). The build produces a standalone executable and an unsigned NSIS installer; it includes an offline WebView2 installer.
+
+WinGet distribution is pending submission and catalog approval. Once `winget search --id Majdi-Zlitni.Ktiba --exact` finds the package, use `winget install --id Majdi-Zlitni.Ktiba --exact` to install or `winget upgrade --id Majdi-Zlitni.Ktiba --exact` to update. Until then, use the Releases page. Check the installed version in the **View menu**.
 
 End users installing a release do not need Docker, Node.js or Rust. Those development tools are not required to run the app.
 

@@ -7,6 +7,7 @@ import exactLesson from "./fixtures/ai103-lesson-exact.md?raw";
 import contributing from "../CONTRIBUTING.md?raw";
 import readme from "../README.md?raw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { version } from "../package.json";
 
 const mocks = vi.hoisted(() => ({
   invoke: vi.fn(),
@@ -53,6 +54,13 @@ afterEach(async () => {
 });
 
 describe("recovery lifecycle", () => {
+  it("shows the application version in the View menu", async () => {
+    render(<App />);
+    await screen.findByRole("textbox", { name: "Scratch document" });
+    fireEvent.click(screen.getByText("View"));
+    expect(screen.getByText(`Ktiba ${version}`)).toBeTruthy();
+  });
+
   it("opens startup requests after restoring unsaved tabs, with file-specific modes", async () => {
     const markdown = { path: "C:\\Notes with spaces\\école.md", content: "# Notes" };
     const text = { path: "C:\\Notes with spaces\\résumé.TXT", content: "plain text" };

@@ -33,7 +33,7 @@ Build the Windows x64 NSIS bundle and executable:
 npm run tauri -- build -- --locked
 ```
 
-The executable is `src-tauri\target\release\ktiba.exe` and the installer is `src-tauri\target\release\bundle\nsis\Ktiba_0.1.0_x64-setup.exe` for version 0.1.0. The installer embeds the offline WebView2 installer. The build downloads Tauri packaging dependencies and may require network access; it does not sign the installer. Run the developer shell with MSVC and Windows SDK environment configured if the compiler cannot be found.
+The executable is `src-tauri\target\release\ktiba.exe` and the installer is `src-tauri\target\release\bundle\nsis\Ktiba_0.1.1_x64-setup.exe` for version 0.1.1. The installer embeds the offline WebView2 installer. The build downloads Tauri packaging dependencies and may require network access; it does not sign the installer. Run the developer shell with MSVC and Windows SDK environment configured if the compiler cannot be found.
 
 To calculate a local installer checksum, use `Get-FileHash -Algorithm SHA256 <installer-path>`. Actions artifacts are retained CI output, not the end-user download; a reviewed GitHub Release should provide the installer and `SHA256SUMS.txt`. Docker and GitHub Packages are not required.
 

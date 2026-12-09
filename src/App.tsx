@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { version } from "../package.json";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { listen } from "@tauri-apps/api/event";
@@ -517,6 +518,7 @@ export function App() {
           <button disabled={busy || closing || richErrorRef.current} onClick={() => showDialog("palette")}>Commands</button>
           <button disabled={busy || closing || richErrorRef.current} onClick={() => showDialog("shortcuts")}>Keyboard shortcuts</button>
           <button disabled={busy || closing || richErrorRef.current} onClick={() => showDialog("snippets")}>Snippets</button>
+          <span>Ktiba {version}</span>
         </div></details>
         <span>{tab?.file?.path ?? "Unsaved scratch document"}</span>
       </div>}

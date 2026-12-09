@@ -56,6 +56,46 @@ jobs:
         run: cargo test --locked --manifest-path src-tauri\Cargo.toml
       - name: Build Windows installer
         run: npm run tauri -- build -- --locked
+      - name: Check out previous preview for upgrade test
+        uses: actions/checkout@v4
+        with:
+          ref: 6b3d1715d70f24b0ecf28f0328217049792af02b
+          path: previous-preview
+          persist-credentials: false
+      - name: Build previous preview
+        working-directory: previous-preview
+        run: |
+          npm ci
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run tauri -- build -- --locked
+      - name: Verify silent install, upgrade and uninstall
+        shell: pwsh
+        run: |
+          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Ktiba'
+          $data = Join-Path $env:APPDATA 'app.ktiba.editor'
+          if ((Test-Path $key) -or (Test-Path $data)) { throw 'Runner already contains Ktiba state.' }
+          $old = Resolve-Path 'previous-preview\src-tauri\target\release\bundle\nsis\Ktiba_0.1.0_x64-setup.exe'
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $new = Resolve-Path "src-tauri\target\release\bundle\nsis\Ktiba_${version}_x64-setup.exe"
+          function Run-Installer($path, $arguments) {
+            $process = Start-Process -FilePath $path -ArgumentList $arguments -Wait -PassThru
+            if ($process.ExitCode -ne 0) { throw "$path exited $($process.ExitCode)" }
+          }
+          Run-Installer $old '/S'
+          $oldEntry = Get-ItemProperty $key
+          if ($oldEntry.DisplayVersion -ne '0.1.0' -or $oldEntry.Publisher -ne 'ktiba') { throw 'Unexpected previous installation identity.' }
+          $installed = Join-Path $env:LOCALAPPDATA 'Ktiba\ktiba.exe'
+          if (-not (Test-Path $installed)) { throw 'Previous application missing.' }
+          New-Item -ItemType Directory -Path $data | Out-Null
+          Set-Content -LiteralPath (Join-Path $data 'upgrade-sentinel.txt') -Value 'preserve' -NoNewline
+          Run-Installer $new '/S'
+          $entry = Get-ItemProperty $key
+          if ($entry.DisplayVersion -ne $version -or $entry.Publisher -ne 'ktiba' -or $entry.DisplayName -ne 'Ktiba') { throw 'Unexpected upgrade identity.' }
+          if ((Get-FileHash $installed).Hash -ne (Get-FileHash 'src-tauri\target\release\ktiba.exe').Hash) { throw 'Installed executable does not match release build.' }
+          if ((Get-Content -Raw (Join-Path $data 'upgrade-sentinel.txt')) -ne 'preserve') { throw 'Upgrade changed user data.' }
+          Run-Installer (Join-Path $env:LOCALAPPDATA 'Ktiba\uninstall.exe') '/S'
+          if ((Test-Path $key) -or (Test-Path $installed)) { throw 'Uninstall left the installed program registered.' }
+          if ((Get-Content -Raw (Join-Path $data 'upgrade-sentinel.txt')) -ne 'preserve') { throw 'Uninstall changed user data.' }
       - name: Create checksum
         shell: pwsh
         run: |
