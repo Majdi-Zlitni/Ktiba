@@ -1,0 +1,4 @@
+* text=auto
+
+# The regression fixture intentionally contains CRLF bytes.
+src/fixtures/ai103-lesson-exact.md -text whitespace=-blank-at-eol,cr-at-eol

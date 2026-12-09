@@ -1,0 +1,59 @@
+name: Windows CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install locked JavaScript dependencies
+        run: npm ci
+      - name: Check version declarations
+        shell: pwsh
+        run: |
+          $package = Get-Content package.json -Raw | ConvertFrom-Json
+          $lock = Get-Content package-lock.json -Raw | ConvertFrom-Json -AsHashtable
+          $tauri = Get-Content src-tauri\tauri.conf.json -Raw | ConvertFrom-Json
+          $cargo = Get-Content src-tauri\Cargo.toml -Raw
+          if ($cargo -notmatch '(?m)^version\s*=\s*"([^"]+)"') { throw 'Cargo package version not found.' }
+          $cargoVersion = $Matches[1]
+          if ($package.version -notmatch '^\d+\.\d+\.\d+$' -or
+              $package.version -ne $tauri.version -or $package.version -ne $cargoVersion -or
+              $package.version -ne $lock.version -or $package.version -ne $lock.packages[''].version) {
+            throw 'Package, lockfile, Cargo and Tauri versions must match.'
+          }
+      - name: Test frontend
+        run: npm test
+      - name: Test Rust
+        run: cargo test --locked --manifest-path src-tauri\Cargo.toml
+      - name: Build Windows installer
+        run: npm run tauri -- build -- --locked
+      - name: Create checksum
+        shell: pwsh
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $installer = "src-tauri\target\release\bundle\nsis\Ktiba_${version}_x64-setup.exe"
+          if (-not (Test-Path -LiteralPath $installer -PathType Leaf)) { throw "Installer not found: $installer" }
+          $hash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $([IO.Path]::GetFileName($installer))" | Set-Content -Encoding utf8NoBOM src-tauri\target\release\bundle\nsis\SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ktiba-windows-preview
+          path: |
+            src-tauri/target/release/bundle/nsis/*_x64-setup.exe
+            src-tauri/target/release/bundle/nsis/SHA256SUMS.txt
+          if-no-files-found: error

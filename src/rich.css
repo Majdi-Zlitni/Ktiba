@@ -1,0 +1,35 @@
+.rich-editor { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; }
+.rich-block-menu { position: absolute; z-index: 15; top: 50px; left: 28px; display: grid; max-height: 50vh; overflow-y: auto; min-width: 180px; padding: 6px; background: #303238; border: 1px solid #616876; border-radius: 6px; box-shadow: 0 4px 12px #0008; }
+.rich-block-menu button { text-align: left; color: inherit; background: transparent; border: 0; }
+.rich-block-menu button:hover, .rich-block-menu button:focus-visible { background: #505763; }
+.pending-block { color: #a7abb4; padding: 4px 28px; font-size: 0.8rem; }
+main[data-theme="light"] .rich-block-menu { background: #fff; }
+main[data-theme="light"] .pending-block { color: #4b5563; }
+main[data-theme="light"] .rich-block-menu button:hover, main[data-theme="light"] .rich-block-menu button:focus-visible { background: #d7dbe2; }
+.rich-toolbar { display: flex; gap: 4px; padding: 6px 12px; border-bottom: 1px solid #34363c; overflow-x: auto; }
+.rich-toolbar button { color: inherit; background: transparent; border: 0; }
+.rich-toolbar button:hover { background: #44474d; }
+.rich-content { flex: 1; min-height: 0; overflow: auto; }
+.rich-content .tiptap { min-height: 100%; padding: 28px; outline: 0; line-height: 1.65; }
+.rich-content .tiptap :not(pre) > code { color: #ff9aab; background: #493039; border-radius: 5px; padding: 0.1em 0.35em; font-size: 0.9em; }
+.rich-content pre { padding: 12px; background: #282b31; white-space: pre-wrap; }
+.rich-content blockquote { border-left: 3px solid #788394; padding-left: 16px; }
+.rich-content .tiptap details { margin: 0.8em 0; padding: 4px 10px; border-left: 2px solid #788394; }
+.rich-content .tiptap details > summary { cursor: pointer; font-weight: 600; }
+.rich-content .tiptap details > :not(summary) { margin-left: 1.3em; }
+.rich-image img { max-width: 100%; height: auto; vertical-align: middle; }
+.rich-image-error { color: #e6a8a8; font-size: 0.9em; }
+main[data-theme="light"] .rich-image-error { color: #a32929; }
+.rich-content a { color: #9dc3ff; }
+.rich-content table { border-collapse: collapse; }
+.rich-content th, .rich-content td { border: 1px solid #777; padding: 4px 8px; }
+.rich-code-block { --code-keyword: #c792ea; --code-name: #d6deeb; --code-string: #c3e88d; --code-number: #f78c6c; --code-comment: #a6b0bd; background: #282b31; border: 1px solid #3b4049; border-radius: 8px; margin: 1em 0; padding: 10px 12px; }
+.rich-code-block input { width: 150px; color: inherit; background: transparent; border: 1px solid #616876; border-radius: 4px; padding: 4px 6px; }
+.rich-code-block button { float: right; color: inherit; background: transparent; border: 1px solid #616876; border-radius: 4px; }
+.rich-code-block .cm-content { font: 14px/1.5 Consolas, monospace; }
+.rich-code-block .cm-editor { color: inherit; }
+.code-language-message { margin-left: 8px; font-size: 0.8rem; }
+main[data-theme="light"] .rich-content pre { background: #eef0f3; }
+main[data-theme="light"] .rich-content .tiptap :not(pre) > code { color: #b42345; background: #fbe8ec; }
+main[data-theme="light"] .rich-content a { color: #174eae; }
+main[data-theme="light"] .rich-code-block { --code-keyword: #7a2786; --code-name: #222; --code-string: #186c32; --code-number: #a63120; --code-comment: #505b67; background: #eef0f3; border-color: #d2d7de; }

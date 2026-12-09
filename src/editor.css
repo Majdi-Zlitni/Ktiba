@@ -1,0 +1,10 @@
+.editor { flex: 1; min-height: 0; }
+.editor .cm-editor { height: 100%; font: 15px/1.65 Consolas, monospace; }
+.editor .cm-scroller { overflow: auto; }
+.editor .cm-content { padding: 28px; caret-color: #e5e7eb; }
+.editor .cm-focused { outline: none; }
+.editor .cm-cursor { border-left-color: #e5e7eb; }
+.editor .cm-selectionBackground { background: #505b72 !important; }
+main[data-theme="light"] .editor .cm-content { caret-color: #1d222b; }
+main[data-theme="light"] .editor .cm-cursor { border-left-color: #1d222b; }
+main[data-theme="light"] .editor .cm-selectionBackground { background: #b7c8e7 !important; }

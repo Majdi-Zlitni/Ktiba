@@ -1,0 +1,75 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #e5e7eb;
+  background: #18191c;
+  font-synthesis: none;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { height: 100vh; display: flex; flex-direction: column; color: #e5e7eb; background: #18191c; }
+footer { color: #a7abb4; font-size: 0.8rem; }
+.status { color: #a7abb4; font-size: 0.8rem; white-space: nowrap; }
+.status.error { color: #ffaba4; }
+.error { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 12px 28px; background: #532c2c; font-size: 0.9rem; }
+button { padding: 6px 10px; white-space: nowrap; cursor: pointer; }
+.titlebar { display: flex; flex: none; height: 42px; align-items: stretch; background: #22242a; border-bottom: 1px solid #34363c; padding-left: 6px; }
+.tabs { display: flex; align-items: stretch; gap: 2px; overflow-x: auto; min-width: 0; max-width: calc(100% - 180px); }
+.tab { display: flex; min-width: 0; margin-top: 5px; background: #303238; border-radius: 6px 6px 0 0; }
+.tab.active { background: #505763; }
+.tab button { border: 0; background: transparent; color: inherit; }
+.tab button:disabled { opacity: 0.35; }
+.tab button:first-child { overflow: hidden; text-overflow: ellipsis; max-width: 180px; }
+.new-tab, .window-controls button { border: 0; background: transparent; color: inherit; font-size: 1rem; }
+.new-tab { min-width: 32px; }
+.titlebar-drag { flex: 1; min-width: 30px; }
+.window-controls { display: flex; }
+.window-controls button { width: 46px; }
+.window-controls button:hover, .new-tab:hover { background: #44474d; }
+.window-controls .window-close:hover { background: #c42b1c; }
+.resize { position: fixed; z-index: 20; }
+.resize-north, .resize-south { left: 8px; right: 8px; height: 5px; cursor: ns-resize; }
+.resize-north { top: 0; } .resize-south { bottom: 0; }
+.resize-east, .resize-west { top: 8px; bottom: 8px; width: 5px; cursor: ew-resize; }
+.resize-east { right: 0; } .resize-west { left: 0; }
+.resize-northeast, .resize-northwest, .resize-southeast, .resize-southwest { width: 8px; height: 8px; }
+.resize-northeast { top: 0; right: 0; cursor: nesw-resize; }
+.resize-northwest { top: 0; left: 0; cursor: nwse-resize; }
+.resize-southeast { bottom: 0; right: 0; cursor: nwse-resize; }
+.resize-southwest { bottom: 0; left: 0; cursor: nesw-resize; }
+.actions { display: flex; align-items: center; gap: 8px; padding: 8px; border-bottom: 1px solid #34363c; }
+.actions span { color: #a7abb4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8rem; }
+.file-menu { position: relative; }
+.file-menu summary { cursor: pointer; list-style: none; padding: 3px 8px; }
+.file-menu summary:hover { background: #44474d; }
+.file-menu > div { position: absolute; z-index: 10; top: 100%; left: 0; min-width: 150px; background: #303238; box-shadow: 0 4px 12px #0008; }
+.file-menu button { display: block; width: 100%; text-align: left; color: inherit; background: transparent; border: 0; }
+.file-menu button:hover { background: #505763; }
+footer { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid #34363c; padding: 8px 12px; }
+main[data-theme="light"] { color: #1d222b; background: #fff; }
+main[data-theme="light"] .titlebar { background: #e7e9ed; border-color: #cbd0d7; }
+main[data-theme="light"] .tab { background: #d7dbe2; }
+main[data-theme="light"] .tab.active { background: #fff; }
+main[data-theme="light"] .actions, main[data-theme="light"] footer, main[data-theme="light"] .rich-toolbar { border-color: #d4d8df; }
+main[data-theme="light"] .actions span, main[data-theme="light"] footer, main[data-theme="light"] .status { color: #4b5563; }
+main[data-theme="light"] .file-menu > div { background: #f2f3f5; }
+main[data-theme="light"] .file-menu button:hover, main[data-theme="light"] .file-menu summary:hover,
+main[data-theme="light"] .new-tab:hover, main[data-theme="light"] .window-controls button:hover,
+main[data-theme="light"] .rich-toolbar button:hover { background: #d7dbe2; }
+main[data-theme="light"] .window-controls .window-close:hover { background: #c42b1c; color: #fff; }
+main[data-theme="light"] .error { background: #f9d5d3; }
+.dialog-backdrop { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: #0009; }
+.dialog { width: min(440px, calc(100vw - 32px)); padding: 20px; background: #303238; box-shadow: 0 8px 28px #0008; }
+.dialog h2 { margin-top: 0; font-size: 1.1rem; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
+main[data-theme="light"] .dialog { background: #fff; }
+.command-dialog { max-height: calc(100vh - 40px); display: flex; flex-direction: column; gap: 8px; }
+.command-dialog input { padding: 8px; }
+.command-list { overflow-y: auto; }
+.command-list button { display: flex; justify-content: space-between; gap: 16px; width: 100%; color: inherit; background: transparent; border: 0; text-align: left; }
+.command-list button:hover { background: #505763; }
+main[data-theme="light"] .command-list button:hover { background: #d7dbe2; }
+.command-dialog label { display: flex; flex-direction: column; gap: 4px; }
+.command-dialog textarea { min-height: 90px; resize: vertical; font: inherit; }
+.snippet-list { overflow-y: auto; }
+.snippet-list > div { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+.snippet-list > div > span { flex: 1; overflow: hidden; text-overflow: ellipsis; }

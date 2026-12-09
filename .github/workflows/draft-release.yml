@@ -1,0 +1,83 @@
+name: Draft Windows release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag on the selected main commit, for example v0.1.0
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  draft:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install locked JavaScript dependencies
+        run: npm ci
+      - name: Check versions and existing tag
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          $package = Get-Content package.json -Raw | ConvertFrom-Json
+          $lock = Get-Content package-lock.json -Raw | ConvertFrom-Json -AsHashtable
+          $tauri = Get-Content src-tauri\tauri.conf.json -Raw | ConvertFrom-Json
+          $cargo = Get-Content src-tauri\Cargo.toml -Raw
+          if ($cargo -notmatch '(?m)^version\s*=\s*"([^"]+)"') { throw 'Cargo package version not found.' }
+          $cargoVersion = $Matches[1]
+          if ($package.version -notmatch '^\d+\.\d+\.\d+$' -or
+              $package.version -ne $tauri.version -or $package.version -ne $cargoVersion -or
+              $package.version -ne $lock.version -or $package.version -ne $lock.packages[''].version -or
+              $env:RELEASE_TAG -cne "v$($package.version)") {
+            throw 'Tag and package, lockfile, Cargo and Tauri versions must match.'
+          }
+          $tagCommit = git rev-parse --verify "refs/tags/$($env:RELEASE_TAG)^{commit}"
+          if ($LASTEXITCODE -ne 0 -or $tagCommit -ne $env:GITHUB_SHA) {
+            throw 'The existing version tag must point to the selected main commit.'
+          }
+      - name: Test frontend
+        run: npm test
+      - name: Test Rust
+        run: cargo test --locked --manifest-path src-tauri\Cargo.toml
+      - name: Build Windows installer
+        run: npm run tauri -- build -- --locked
+      - name: Create checksum
+        shell: pwsh
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $installer = "src-tauri\target\release\bundle\nsis\Ktiba_${version}_x64-setup.exe"
+          if (-not (Test-Path -LiteralPath $installer -PathType Leaf)) { throw "Installer not found: $installer" }
+          $hash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $([IO.Path]::GetFileName($installer))" | Set-Content -Encoding utf8NoBOM src-tauri\target\release\bundle\nsis\SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ktiba-windows-release-candidate
+          path: |
+            src-tauri/target/release/bundle/nsis/*_x64-setup.exe
+            src-tauri/target/release/bundle/nsis/SHA256SUMS.txt
+          if-no-files-found: error
+      - name: Create draft release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $installer = "src-tauri\target\release\bundle\nsis\Ktiba_${version}_x64-setup.exe"
+          gh release create $env:RELEASE_TAG $installer src-tauri\target\release\bundle\nsis\SHA256SUMS.txt --verify-tag --draft --title "Ktiba $env:RELEASE_TAG" --notes "Unsigned preview. Review the installer, checksum and release notes before publishing."
+          if ($LASTEXITCODE -ne 0) { throw 'Draft release creation failed.' }
