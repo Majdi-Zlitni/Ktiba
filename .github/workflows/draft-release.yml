@@ -53,7 +53,7 @@ jobs:
       - name: Test frontend
         run: npm test
       - name: Test NSIS provenance check
-        run: node --test .github\scripts\verify-nsis-payload.test.mjs
+        run: node --test .github\scripts\verify-nsis-payload.check.mjs
       - name: Test Rust
         run: cargo test --locked --manifest-path src-tauri\Cargo.toml
       - name: Build Windows installer
