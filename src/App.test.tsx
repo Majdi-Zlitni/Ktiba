@@ -68,6 +68,80 @@ describe("recovery lifecycle", () => {
     await waitFor(() => expect(EditorView.findFromDOM(screen.getByRole("textbox", { name: "Scratch document" }))!.state.sliceDoc()).toBe("restored"));
   });
 
+  it("restores rich tabs it cannot preserve in source mode and continues opening files", async () => {
+    const rejected = "[Guide][ref]\r\n\r\n[ref]: https://example.test/guide\r\n";
+    const closedRejected = "[Closed][ref]\n\n[ref]: https://example.test/closed";
+    const path = "C:\\Synthetic Notes\\référence.md";
+    const recovered: Session = {
+      ...session,
+      tabs: [
+        { id: "valid", name: "Valid rich", content: "# Valid", cursor: 0, mode: "rich" },
+        { id: "bad", name: "référence.md", content: rejected, cursor: 7, mode: "rich", file: { path, savedContent: "disk" } },
+      ],
+      activeId: "bad",
+      mru: ["bad", "valid"],
+      closed: [{ id: "closed", name: "Closed reference", content: closedRejected, cursor: 3, mode: "rich" }],
+      nextNumber: 4,
+    };
+    mocks.invoke.mockImplementation((command: string) => command === "load_workspace"
+      ? Promise.resolve({ content: JSON.stringify(recovered), revision: 1 }) : Promise.resolve(2));
+    mocks.takeRequests.mockResolvedValueOnce([{ Ok: { path: path.toLowerCase(), content: "new disk" } }])
+      .mockResolvedValue([]);
+    render(<App />);
+    await screen.findByText(/Restored 2 tabs in Markdown source.*référence\.md, Closed reference/);
+    expect(screen.queryByText(/Could not initialize recovery/)).toBeNull();
+    await waitFor(() => expect(EditorView.findFromDOM(screen.getByRole("textbox", { name: "Scratch document" }))!.state.sliceDoc()).toBe(rejected));
+    expect(screen.getAllByText("Markdown source")).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: "Valid rich" }));
+    expect(await screen.findByRole("heading", { name: "Valid" })).toBeTruthy();
+    const onRequest = mocks.listen.mock.calls.find(([event]) => event === "open-requests")![1];
+    mocks.takeRequests.mockResolvedValueOnce([{ Ok: { path: "C:\\Synthetic Notes\\later.txt", content: "later" } }]);
+    await act(async () => { onRequest(); });
+    await waitFor(() => expect(screen.getByRole("button", { name: "later.txt" })).toBeTruthy());
+    fireEvent.click(screen.getByText("File"));
+    fireEvent.click(screen.getByRole("button", { name: "Reopen closed" }));
+    await waitFor(() => expect(EditorView.findFromDOM(screen.getByRole("textbox", { name: "Scratch document" }))!.state.sliceDoc()).toBe(closedRejected));
+    const close = mocks.onCloseRequested.mock.calls[0][0];
+    await act(async () => { await close({ preventDefault: vi.fn() }); });
+    const saved = JSON.parse(mocks.invoke.mock.calls.filter(([command]) => command === "save_workspace").at(-1)![1].content) as Session;
+    expect(saved.tabs.map((item) => [item.id, item.mode, item.content])).toEqual([
+      ["valid", "rich", "# Valid"], ["bad", "markdown", rejected], [expect.any(String), "plain", "later"],
+      ["closed", "markdown", closedRejected],
+    ]);
+    expect(saved.tabs[1]).toMatchObject({ name: "référence.md", cursor: 7, file: { path, savedContent: "disk" } });
+    expect(saved.tabs[3].cursor).toBe(3);
+  });
+
+  it("reports malformed recovery without starting the open queue", async () => {
+    mocks.invoke.mockImplementation((command: string) => command === "load_workspace"
+      ? Promise.resolve({ content: "{bad", revision: 1 }) : Promise.resolve(2));
+    render(<App />);
+    await screen.findByText(/Could not initialize recovery/);
+    expect(mocks.listen).not.toHaveBeenCalled();
+    expect(mocks.takeRequests).not.toHaveBeenCalled();
+    expect(mocks.invoke).not.toHaveBeenCalledWith("save_workspace", expect.anything());
+  });
+
+  it("restores unsupported rich tabs from a merged workspace in source mode", async () => {
+    const rejected = "[Merged][ref]\n\n[ref]: https://example.test/merged";
+    const incoming: Session = { ...session, tabs: [{ id: "incoming", name: "Merged", content: rejected, cursor: 2, mode: "rich" }],
+      activeId: "incoming", mru: ["incoming"] };
+    mocks.invoke.mockImplementation((command: string) => {
+      if (command === "load_workspace") return Promise.resolve({ content: JSON.stringify(session), revision: 1 });
+      if (command === "open_file") return Promise.resolve({ path: "backup.json", content: JSON.stringify(incoming) });
+      return Promise.resolve(2);
+    });
+    render(<App />);
+    await screen.findByRole("textbox", { name: "Scratch document" });
+    fireEvent.click(screen.getByText("File"));
+    fireEvent.click(screen.getByRole("button", { name: "Merge workspace from file" }));
+    await screen.findByText(/Workspace tabs merged.*Restored 1 tab in Markdown source.*Merged/);
+    const close = mocks.onCloseRequested.mock.calls[0][0];
+    await act(async () => { await close({ preventDefault: vi.fn() }); });
+    const saved = JSON.parse(mocks.invoke.mock.calls.filter(([command]) => command === "save_workspace").at(-1)![1].content) as Session;
+    expect(saved.tabs[1]).toMatchObject({ name: "Merged", content: rejected, cursor: 2, mode: "markdown" });
+  });
+
   it("handles forwarded requests and activates an existing edited tab without replacing it", async () => {
     const path = "C:\\Some Folder\\école.md";
     const existing: Session = { ...session, tabs: [...session.tabs, {
@@ -260,7 +334,31 @@ describe("recovery lifecycle", () => {
     expect(mocks.destroy).not.toHaveBeenCalled();
   });
 
-  it("keeps each tab's edits when switching and reopening a closed tab", async () => {
+  it("merges stale recovery containing an unsupported rich tab in source mode", async () => {
+    const rejected = "[Remote][ref]\r\n\r\n[ref]: https://example.test/remote";
+    const remote: Session = { ...session, tabs: [{ ...session.tabs[0], content: "other window" }],
+      closed: [{ id: "remote-closed", name: "Remote reference", content: rejected, cursor: 4, mode: "rich" }] };
+    let loads = 0;
+    mocks.invoke.mockImplementation((command: string, args: { revision?: number }) => {
+      if (command === "load_workspace") return Promise.resolve({
+        content: JSON.stringify(loads++ ? remote : session), revision: loads === 1 ? 1 : 2,
+      });
+      if (command === "save_workspace" && args.revision === 1) return Promise.reject("workspace changed");
+      return Promise.resolve(3);
+    });
+    render(<App />);
+    const textbox = await screen.findByRole("textbox", { name: "Scratch document" });
+    act(() => { EditorView.findFromDOM(textbox)!.dispatch({ changes: { from: 8, insert: "!" } }); });
+    const close = mocks.onCloseRequested.mock.calls[0][0];
+    await act(async () => { await close({ preventDefault: vi.fn() }); });
+    fireEvent.click(screen.getByRole("button", { name: "Merge recovery tabs" }));
+    await screen.findByText(/Recovery tabs and snippets merged.*Restored 1 tab in Markdown source.*Remote reference/);
+    const saved = mocks.invoke.mock.calls.filter(([command]) => command === "save_workspace").at(-1);
+    expect(saved![1].revision).toBe(2);
+    expect((JSON.parse(saved![1].content) as Session).closed.at(-1)).toMatchObject({ content: rejected, cursor: 4, mode: "markdown" });
+  });
+
+      it("keeps each tab's edits when switching and reopening a closed tab", async () => {
     render(<App />);
     const first = await screen.findByRole("textbox", { name: "Scratch document" });
     const view = EditorView.findFromDOM(first)!;

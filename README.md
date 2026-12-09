@@ -46,6 +46,8 @@ Use **View > Keyboard shortcuts** to customize commands. In rich text, type `--`
 
 Workspace recovery, including unsaved tabs and snippets, is stored in `%APPDATA%\app.ktiba.editor\ktiba.sqlite3`. Recovery is debounced and is **not a backup**: a crash can lose recent edits. Save files and keep separate backups of both documents and their image assets.
 
+If a recovered or merged tab was in Rich text mode but that view cannot preserve its exact Markdown, Ktiba reopens it in Markdown source mode, names the affected tabs and leaves the text unchanged. Such documents remain source-only for Rich editing; damaged recovery data is still reported as an error.
+
 Images pasted into unsaved tabs are stored in the app data directory; images added to saved documents are stored in `ktiba-assets` beside the document. Save As copies referenced local images without overwriting existing files, including when the current view is plain text. Missing or conflicting assets stop Save As, and files copied before a failure may remain. Keep the document and its assets together. Remote images are not fetched.
 
 Save checks for external modifications and refuses an observed conflict, but a simultaneous change can still race with replacement. Save As only creates a new file and will not overwrite an existing one. If recovery fails, copy your text to a safe place; the quit dialog offers cancellation or explicit options that may lose unrecovered changes.

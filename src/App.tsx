@@ -8,10 +8,30 @@ import { RichEditor, type RichTiptapEditor } from "./RichEditor";
 import { insertRichSnippet, insertRichToggle, localImagesInMarkdown, normalizeRichSource, parseLosslessMarkdown } from "./rich";
 import { commandLabels, resolveShortcuts, shortcutFromEvent, type CommandId } from "./commands";
 import { RecoveryWriter, type SaveStatus } from "./persistence";
-import { activate, closeTab, mergeRecoveryTabs, moveTab, newTab, parseSession, reopenTab, type Session } from "./session";
+import { activate, closeTab, mergeRecoveryTabs, moveTab, newTab, parseSession, reopenTab, type Session, type Tab } from "./session";
 import "./style.css";
 
 type Document = { content: string; revision: number };
+
+function restoreRichModes(value: Session) {
+  const affected: string[] = [];
+  const restore = (item: Tab): Tab => {
+    if (item.mode !== "rich") return item;
+    try {
+      parseLosslessMarkdown(item.content);
+      return item;
+    } catch {
+      affected.push(item.name);
+      const { richSelection: _, ...rest } = item;
+      return { ...rest, mode: "markdown" };
+    }
+  };
+  const session = { ...value, tabs: value.tabs.map(restore), closed: value.closed.map(restore) };
+  const warning = affected.length
+    ? `Restored ${affected.length} ${affected.length === 1 ? "tab" : "tabs"} in Markdown source because Rich text cannot preserve their exact Markdown: ${affected.join(", ")}. Their text was not changed.`
+    : "";
+  return { session: affected.length ? session : value, warning };
+}
 
 export function App() {
   const [session, setSession] = useState<Session | null>(null);
@@ -166,10 +186,7 @@ export function App() {
     await runFileAction(async () => {
       const file = await invoke<{ path: string; content: string } | null>("open_file");
       if (!file) return;
-      const incoming = parseSession(file.content);
-      for (const item of [...incoming.tabs, ...incoming.closed]) {
-        if (item.mode === "rich") parseLosslessMarkdown(item.content);
-      }
+      const { session: incoming, warning } = restoreRichModes(parseSession(file.content));
       const ids = new Map([...incoming.tabs, ...incoming.closed].map((item) => [item.id, crypto.randomUUID()]));
       update((state) => ({
         ...state,
@@ -177,7 +194,7 @@ export function App() {
         closed: [...state.closed, ...incoming.closed.map((item) => ({ ...item, id: ids.get(item.id)! }))],
         mru: [...state.mru, ...incoming.mru.map((id) => ids.get(id)!)],
       }));
-      setFileError("Workspace tabs merged. Settings and snippets remain from this window; keep the export as a backup.");
+      setFileError(`Workspace tabs merged. Settings and snippets remain from this window; keep the export as a backup.${warning ? ` ${warning}` : ""}`);
     });
   }
 
@@ -224,10 +241,7 @@ export function App() {
     try {
       try { await writer.current?.flush(); } catch { /* The failed snapshot remains in sessionRef. */ }
       const document = await invoke<Document>("load_workspace");
-      const remote = parseSession(document.content);
-      for (const item of [...remote.tabs, ...remote.closed]) {
-        if (item.mode === "rich") parseLosslessMarkdown(item.content);
-      }
+      const { session: remote, warning } = restoreRichModes(parseSession(document.content));
       let local = sessionRef.current;
       if (closingLastTabRef.current) local = reopenTab(local);
       const merged = mergeRecoveryTabs(local, remote, () => crypto.randomUUID());
@@ -242,7 +256,7 @@ export function App() {
       closingLastTabRef.current = null;
       quitWarningRef.current = false;
       setQuitWarning("");
-      setFileError("Recovery tabs and snippets merged. This window's theme and shortcuts were kept.");
+      setFileError(`Recovery tabs and snippets merged. This window's theme and shortcuts were kept.${warning ? ` ${warning}` : ""}`);
     } catch (reason) { setQuitError(`Could not merge recovery: ${String(reason)}. Your current tabs remain open.`); }
     finally { busyRef.current = false; setBusy(false); }
   }
@@ -336,16 +350,17 @@ export function App() {
         if (!active) { stop(); return; }
         unlisten = stop;
         const document = await invoke<Document>("load_workspace");
-        const loaded = parseSession(document.content);
-        for (const item of [...loaded.tabs, ...loaded.closed]) {
-          if (item.mode === "rich") parseLosslessMarkdown(item.content);
-        }
+        const { session: loaded, warning } = restoreRichModes(parseSession(document.content));
         if (!active) return;
         writer.current = new RecoveryWriter(document.content, document.revision,
           (text, revision) => invoke<number>("save_workspace", { content: text, revision }),
           (next, message) => { setStatus(next); setError(message ?? ""); });
         sessionRef.current = loaded;
         setSession(loaded);
+        if (warning) {
+          setFileError(warning);
+          writer.current.update(JSON.stringify(loaded));
+        }
         const stopOpenRequests = await listen("open-requests", () => { void readRequests(); });
         if (!active) { stopOpenRequests(); return; }
         stopRequests = stopOpenRequests;
