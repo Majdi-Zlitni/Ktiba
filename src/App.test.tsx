@@ -60,12 +60,12 @@ describe("recovery lifecycle", () => {
     render(<App />);
     await screen.findByRole("button", { name: "résumé.TXT" });
     expect(screen.getAllByText("Plain text")).toHaveLength(2);
-    expect(EditorView.findFromDOM(screen.getByRole("textbox", { name: "Scratch document" }))!.state.sliceDoc()).toBe(text.content);
+    await waitFor(() => expect(EditorView.findFromDOM(screen.getByRole("textbox", { name: "Scratch document" }))!.state.sliceDoc()).toBe(text.content));
     fireEvent.click(screen.getByRole("button", { name: "école.md" }));
     expect(screen.getAllByText("Markdown source")).toHaveLength(2);
-    expect(EditorView.findFromDOM(screen.getByRole("textbox", { name: "Scratch document" }))!.state.sliceDoc()).toBe(markdown.content);
+    await waitFor(() => expect(EditorView.findFromDOM(screen.getByRole("textbox", { name: "Scratch document" }))!.state.sliceDoc()).toBe(markdown.content));
     fireEvent.click(screen.getByRole("button", { name: "Untitled 1" }));
-    expect(EditorView.findFromDOM(screen.getByRole("textbox", { name: "Scratch document" }))!.state.sliceDoc()).toBe("restored");
+    await waitFor(() => expect(EditorView.findFromDOM(screen.getByRole("textbox", { name: "Scratch document" }))!.state.sliceDoc()).toBe("restored"));
   });
 
   it("handles forwarded requests and activates an existing edited tab without replacing it", async () => {
