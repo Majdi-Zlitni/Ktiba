@@ -52,6 +52,8 @@ jobs:
           }
       - name: Test frontend
         run: npm test
+      - name: Test NSIS provenance check
+        run: node --test .github\scripts\verify-nsis-payload.test.mjs
       - name: Test Rust
         run: cargo test --locked --manifest-path src-tauri\Cargo.toml
       - name: Build Windows installer
@@ -95,7 +97,8 @@ jobs:
           if (-not (Test-Path $installed)) { throw 'Upgraded application missing.' }
           $newHash = (Get-FileHash $installed).Hash
           if ($newHash -eq $oldHash -or (Get-Item $installed).VersionInfo.ProductVersion -ne $version) { throw 'Installed executable was not upgraded to the expected version.' }
-          Write-Host "Installed executable SHA-256: $newHash"
+          node .github\scripts\verify-nsis-payload.mjs 'src-tauri\target\release\ktiba.exe' $installed
+          if ($LASTEXITCODE -ne 0) { throw 'Installed executable provenance check failed.' }
           if ((Get-Content -Raw (Join-Path $data 'upgrade-sentinel.txt')) -ne 'preserve') { throw 'Upgrade changed user data.' }
           Run-Installer (Join-Path $env:LOCALAPPDATA 'Ktiba\uninstall.exe') '/S'
           if ((Test-Path $key) -or (Test-Path $installed)) { throw 'Uninstall left the installed program registered.' }
